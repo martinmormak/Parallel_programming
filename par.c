@@ -18,7 +18,7 @@
 #define NY (H/BY)
 #define NZ (D/BZ)
 
-void die(const char *msg){
+void exit_with_error(const char *msg){
     perror(msg);
     exit(1);
 }
@@ -27,16 +27,16 @@ double timespec_to_sec(const struct timespec *t){
     return t->tv_sec + t->tv_nsec * 1e-9;
 }
 
-uint8_t *read_volume(const char *filename){
+uint8_t *read_data(const char *filename){
     FILE *f = fopen(filename, "rb");
     if(!f) {
-        die("fopen");
+        exit_with_error("fopen");
     }
 
     size_t voxels_to_read = (size_t)W * H * D;
     uint8_t *buf = malloc(voxels_to_read);
     if(!buf) {
-        die("malloc volume");
+        exit_with_error("malloc volume");
     }
 
     size_t read = fread(buf, 1, voxels_to_read, f);
@@ -56,11 +56,11 @@ void threshold_volume(uint8_t *vol, uint8_t *bits){
 
 int main () {
     printf("SEQ: reading volume c8.raw (1024x1024x64)\n");
-    uint8_t *vol = read_volume("c8.raw");
+    uint8_t *vol = read_data("c8.raw");
 
     printf("SEQ: thresholding (>%d)\n", THRESH);
     uint8_t *bits = malloc((size_t)W*H*D);
-    if(!bits) die("malloc bits");
+    if(!bits) exit_with_error("malloc bits");
     threshold_volume(vol, bits);
     free(vol);
 

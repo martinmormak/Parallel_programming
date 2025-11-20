@@ -1,68 +1,20 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include <time.h>
-
-#define W 1024
-#define H 1024
-#define D 64
-#define THRESH 25
-
-// block size
-#define BX 4
-#define BY 4
-#define BZ 4
-
-// grid sizes
-#define NX (W/BX) // 256
-#define NY (H/BY)
-#define NZ (D/BZ)
-
-void die(const char *msg){
-    perror(msg);
-    exit(1);
-}
-
-double timespec_to_sec(const struct timespec *t){
-    return t->tv_sec + t->tv_nsec * 1e-9;
-}
-
-uint8_t *read_volume(const char *filename){
-    FILE *f = fopen(filename, "rb");
-    if(!f) {
-        die("fopen");
-    }
-
-    size_t voxels_to_read = (size_t)W * H * D;
-    uint8_t *buf = malloc(voxels_to_read);
-    if(!buf) {
-        die("malloc volume");
-    }
-
-    size_t read = fread(buf, 1, voxels_to_read, f);
-    if(read != voxels_to_read){
-        fprintf(stderr, "Warning: expected %zu bytes but read %zu\n", voxels_to_read, read);
-    }
-    fclose(f);
-    return buf;
-}
-
-void threshold_volume(uint8_t *vol, uint8_t *bits){
-    size_t n = (size_t)W*H*D;
-    for(size_t i=0;i<n;i++){
-        bits[i] = (vol[i] > THRESH) ? 1 : 0;
-    }
-}
+#include "common.h"
 
 int main () {
-    printf("SEQ: reading volume c8.raw (1024x1024x64)\n");
-    uint8_t *vol = read_volume("c8.raw");
 
-    printf("SEQ: thresholding (>%d)\n", THRESH);
-    uint8_t *bits = malloc((size_t)W*H*D);
-    if(!bits) die("malloc bits");
-    threshold_volume(vol, bits);
-    free(vol);
+    printf("SEQ: reading c8.raw (1024x1024x64)\n");
+    uint8_t *data = read_data("c8.raw");
+
+    printf("SEQ: thresholding (>%d)\n", THRESHOLD);
+    uint64_t *cubes = (uint64_t *)malloc(W * H * sizeof(uint64_t));
+
+    if(!cubes){
+        free(data);
+        exit_with_error("Error while allocating space for treshold data");
+    } 
+    
+    separate_to_cubes(data, cubes);
+    free(data);
 
     size_t nblocks = (size_t)NX * NY * NZ;
     printf("SEQ: total blocks: %zu (grid %d x %d x %d)\n", nblocks, NX, NY, NZ);
@@ -77,6 +29,6 @@ int main () {
 
     printf("SEQ: compute time = %.6f s\n", elapsed);
 
-    free(bits);
+    free(cubes);
     return 0;
 }
