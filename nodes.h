@@ -9,6 +9,10 @@ typedef struct Node {
     struct Node* more;   
 } Node;
 
+void increment_value(Node* node){
+    if(node == NULL) return;
+    node->count++;
+}
 
 Node* create_node(uint64_t value) {
     Node* node = (Node*)malloc(sizeof(Node));
@@ -24,16 +28,18 @@ Node* create_node(uint64_t value) {
 
 
 void add_node(Node* parrent, uint64_t value){
-    if(value == parrent->value) return;
-    
-    if (value < parrent->value){
-        if(parrent->less == NULL) parrent->less = create_node(value);
-        else add_node(parrent->less, value); 
+
+    if(value == parrent->value){
+        increment_value(parrent);
+        return;
     } 
-    else{
-        if(parrent->more == NULL) parrent->more = create_node(value);
-        else add_node(parrent->more, value); 
-    }
+
+    Node* node;
+    if(value < parrent->value) node = parrent->less;
+    else node = parrent->more;
+
+    if(node == NULL) node = create_node(value);
+    else add_node(node, value);
 }
 
 void free_tree(Node* root) {
@@ -43,4 +49,15 @@ void free_tree(Node* root) {
     free_tree(root->more);
 
     free(root);
+}
+
+size_t get_duplicate_pairs(Node* node) {
+    if (node == NULL) return 0;
+
+    size_t N = node->count;
+    size_t duplicates = N * (N - 1);
+
+    return duplicates
+         + get_duplicate_pairs(node->less)
+         + get_duplicate_pairs(node->more);
 }

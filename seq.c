@@ -1,11 +1,30 @@
 #include "common.h"
+#include "nodes.h"
 #include "mirror.h"
+
+void print_cube(uint64_t cube) {
+    for (int z = 0; z < 4; z++) {
+        printf("Layer z = %d\n", z);
+
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < 4; x++) {
+
+                int bit_index = z * 16 + y * 4 + x;
+                int bit = (cube >> bit_index) & 1;
+
+                printf("%d ", bit);
+            }
+            printf("\n");
+        }
+        printf("\n");
+    }
+}
 
 int main () {
 
     printf("SEQ: reading c8.raw (1024x1024x64)\n");
     uint8_t *data = read_data("c8.raw");
-
+    
     printf("SEQ: thresholding (>%d)\n", THRESHOLD);
     uint64_t *cubes = (uint64_t *)malloc(W * H * sizeof(uint64_t));
 
@@ -14,16 +33,21 @@ int main () {
         exit_with_error("Error while allocating space for treshold data");
     } 
     
-    separate_to_cubes(data, cubes);
+    pack_threshold_msb_cubes(data, cubes);
     free(data);
-
-    size_t nblocks = (size_t)NX * NY * NZ;
-    printf("SEQ: total blocks: %zu (grid %d x %d x %d)\n", nblocks, NX, NY, NZ);
 
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
-    
+    for (int i = 0; i < 10000; i++)
+    {
+        if(cubes[i] > 0){
+            printf("%lld\n",cubes[i]);
+            print_cube(cubes[i]);
+            printf("\n\n");
+        } 
+    }
+
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
