@@ -1,6 +1,7 @@
 #include "common.h"
 #include "nodes.h"
 #include "mirror.h"
+#include "tree.h"
 
 void print_cube(uint64_t cube) {
     for (int z = 0; z < 4; z++) {
@@ -59,10 +60,13 @@ int main () {
             if(cubes[index] > 0) {
                 printf("%ld\n",cubes[index]);
                 print_cube(cubes[index]);
+                search(cubes[index]);
                 printf("\n\n");
             }
         }
     }
+
+    printf("%ld\n",TWINS);
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
