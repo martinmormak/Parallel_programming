@@ -3,6 +3,7 @@
 
 typedef struct Node {
     uint64_t value;
+    size_t count;
 
     struct Node* less;   
     struct Node* more;   
@@ -14,6 +15,7 @@ Node* create_node(uint64_t value) {
     if (!node) return NULL;
 
     node->value = value;
+    node->count = 1;
     node->less = NULL;
     node->more = NULL;
 

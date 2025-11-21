@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "mirror.h"
+#include "tree.h"
 
 uint64_t rand_u64() {
     uint64_t r = 0;
@@ -45,15 +46,40 @@ void print_bits_3d(uint64_t v) {
 }
 
 int main() {
-    uint64_t x = rand_u64();
-    printf("Original: %ld\n",x);
-    printf("Original\n");
-    print_bits_3d(x);
-    printf("mirror_x\n");
-    print_bits_3d(mirror_x(x));
-    printf("mirror_y\n");
-    print_bits_3d(mirror_y(x));
-    printf("mirror_z\n");
-    print_bits_3d(mirror_z(x));
+    uint64_t *cubes = malloc(100 * sizeof(uint8_t));
+    cubes[0] = 1;
+    cubes[1] = 2;
+    cubes[2] = 3;
+    cubes[3] = 4;
+
+    for(int i = 0; i < 4; i++){
+        uint64_t cube = cubes[i];
+        uint64_t x = mirror_x(cube);
+        uint64_t y = mirror_y(cube);
+        uint64_t z = mirror_z(cube);
+        uint64_t xy = mirror_xy(cube);
+        uint64_t xz = mirror_xz(cube);
+        uint64_t yz = mirror_yz(cube);
+        uint64_t xyz = mirror_xyz(cube);
+        printf("Original: %ld\n",cube);
+        search(cube);
+        printf("Mirror X: %ld\n",x);
+        search(x);
+        printf("Mirror Y: %ld\n",y);
+        search(y);
+        printf("Mirror Z: %ld\n",z);
+        search(z);
+        printf("Mirror XY: %ld\n",xy);
+        search(xy);
+        printf("Mirror XZ: %ld\n",xz);
+        search(xz);
+        printf("Mirror YZ: %ld\n",yz);
+        search(yz);
+        printf("Mirror XYZ: %ld\n",xyz);
+        search(xyz);
+    }
+
+    print_tree_from_root();
+    printf("\n");
     return 0;
 }
