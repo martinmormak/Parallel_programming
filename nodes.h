@@ -24,8 +24,14 @@ Node* create_node(uint64_t value) {
 void add_node(Node* parrent, uint64_t value){
     if(value == parrent->value) return;
     
-    if (value < parrent->value) parrent->less = create_node(value);
-    else                        parrent->more = create_node(value);
+    if (value < parrent->value){
+        if(parrent->less == NULL) parrent->less = create_node(value);
+        else add_node(parrent->less, value); 
+    } 
+    else{
+        if(parrent->more == NULL) parrent->more = create_node(value);
+        else add_node(parrent->more, value); 
+    }
 }
 
 void free_tree(Node* root) {
