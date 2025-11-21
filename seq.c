@@ -64,15 +64,6 @@ int main () {
         }
     }
 
-    for (int i = 0; i < 10000; i++)
-    {
-        if(cubes[i] > 0){
-            printf("%ld\n",cubes[i]);
-            print_cube(cubes[i]);
-            printf("\n\n");
-        } 
-    }
-
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
 
