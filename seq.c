@@ -67,6 +67,7 @@ int main () {
     }
 
     printf("%ld\n",TWINS);
+    printf("%zu\n", get_duplicate_pairs(root));
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);

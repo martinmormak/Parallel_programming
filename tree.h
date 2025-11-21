@@ -1,5 +1,3 @@
-size_t TWINS = 0;
-
 Node *root = NULL;
 
 void search (uint64_t cube) {
@@ -12,7 +10,6 @@ void search (uint64_t cube) {
     Node *parrent = root;
     while(currentNode != NULL) {
         if(currentNode->value == cube) {
-            TWINS += currentNode->count * 2;
             currentNode->count++;
             return;
         } else if(currentNode->value > cube) {
