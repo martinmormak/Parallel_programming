@@ -42,7 +42,7 @@ int main () {
     for (int i = 0; i < 10000; i++)
     {
         if(cubes[i] > 0){
-            printf("%lld\n",cubes[i]);
+            printf("%ld\n",cubes[i]);
             print_cube(cubes[i]);
             printf("\n\n");
         } 
