@@ -1,4 +1,5 @@
 #include "common.h"
+#include "mirror.h"
 
 int main () {
 
