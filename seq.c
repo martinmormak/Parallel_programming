@@ -20,6 +20,19 @@ void print_cube(uint64_t cube) {
     }
 }
 
+void print_cubes(uint64_t *cubes) {
+    for (size_t y = 0; y < H; y++) {
+        for (size_t x = 0; x < W; x++) {
+            size_t index = y * W + x;
+            if(cubes[index] > 0) {
+                printf("[%zu,%zu] = 0x%016llx\n",
+                   x, y,
+                   (unsigned long long)cubes[index]);
+            }
+        }
+    }
+}
+
 int main () {
 
     printf("SEQ: reading c8.raw (1024x1024x64)\n");
@@ -39,6 +52,18 @@ int main () {
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
+    
+    for (size_t y = 0; y < H; y++) {
+        for (size_t x = 0; x < W; x++) {
+            size_t index = y * W + x;
+            if(cubes[index] > 0) {
+                printf("%ld\n",cubes[index]);
+                print_cube(cubes[index]);
+                printf("\n\n");
+            }
+        }
+    }
+
     for (int i = 0; i < 10000; i++)
     {
         if(cubes[i] > 0){
@@ -47,7 +72,6 @@ int main () {
             printf("\n\n");
         } 
     }
-
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
