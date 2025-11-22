@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "mirror.h"
-#include "tree.h"
+#include "nodes.h"
 
 uint64_t rand_u64() {
     uint64_t r = 0;
@@ -61,22 +61,22 @@ int main() {
         uint64_t xz = mirror_xz(cube);
         uint64_t yz = mirror_yz(cube);
         uint64_t xyz = mirror_xyz(cube);
-        printf("Original: %ld\n",cube);
-        search(cube);
-        printf("Mirror X: %ld\n",x);
-        search(x);
-        printf("Mirror Y: %ld\n",y);
-        search(y);
-        printf("Mirror Z: %ld\n",z);
-        search(z);
-        printf("Mirror XY: %ld\n",xy);
-        search(xy);
-        printf("Mirror XZ: %ld\n",xz);
-        search(xz);
-        printf("Mirror YZ: %ld\n",yz);
-        search(yz);
-        printf("Mirror XYZ: %ld\n",xyz);
-        search(xyz);
+        printf("Original: %lld\n",cube);
+        add_node_non_recursive(cube);
+        printf("Mirror X: %lld\n",x);
+        add_node_non_recursive(x);
+        printf("Mirror Y: %lld\n",y);
+        add_node_non_recursive(y);
+        printf("Mirror Z: %lld\n",z);
+        add_node_non_recursive(z);
+        printf("Mirror XY: %lld\n",xy);
+        add_node_non_recursive(xy);
+        printf("Mirror XZ: %lld\n",xz);
+        add_node_non_recursive(xz);
+        printf("Mirror YZ: %lld\n",yz);
+        add_node_non_recursive(yz);
+        printf("Mirror XYZ: %lld\n",xyz);
+        add_node_non_recursive(xyz);
     }
 
     print_tree_from_root();

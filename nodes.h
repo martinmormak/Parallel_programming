@@ -2,22 +2,29 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-typedef struct Node {
+typedef struct Node
+{
     uint64_t value;
     size_t count;
 
-    struct Node* less;   
-    struct Node* more;   
+    struct Node *less;
+    struct Node *more;
 } Node;
 
-void increment_value(Node* node){
-    if(node == NULL) return;
+Node *root = NULL;
+
+void increment_value(Node *node)
+{
+    if (node == NULL)
+        return;
     node->count++;
 }
 
-Node* create_node(uint64_t value) {
-    Node* node = (Node*)malloc(sizeof(Node));
-    if (!node) return NULL;
+Node *create_node(uint64_t value)
+{
+    Node *node = (Node *)malloc(sizeof(Node));
+    if (!node)
+        return NULL;
 
     node->value = value;
     node->count = 1;
@@ -27,43 +34,50 @@ Node* create_node(uint64_t value) {
     return node;
 }
 
-Node *root = NULL;
+void add_node_non_recursive(uint64_t value)
+{
 
-void add_node_non_recursive(uint64_t value, bool save_node) {
-    
-    if (root == NULL) {
+    if (root == NULL)
+    {
         root = create_node(value);
         return;
     }
 
-    Node* current = root;
-    Node* parent = NULL;
+    Node *current = root;
+    Node *parent = NULL;
 
-    while (current != NULL) {
+    while (current != NULL)
+    {
         parent = current;
 
-        if (value == current->value) {
+        if (value == current->value)
+        {
             increment_value(current);
             return;
-        }else if (value < current->value) {
+        }
+        else if (value < current->value)
+        {
             current = current->less;
-        }else {
+        }
+        else
+        {
             current = current->more;
         }
     }
 
-    if(!save_node) return;
 
-    if (value < parent->value) parent->less = create_node(value);
-    else parent->more = create_node(value);
+    if (value < parent->value)
+        parent->less = create_node(value);
+    else
+        parent->more = create_node(value);
 }
 
-
-size_t free_tree(Node* root) {
+size_t free_tree(Node *root)
+{
     if (root == NULL)
         return 0;
 
-    size_t left_count  = free_tree(root->less);
+    size_t left_count = free_tree(root->less);
     size_t right_count = free_tree(root->more);
 
     free(root);
@@ -71,20 +85,21 @@ size_t free_tree(Node* root) {
     return 1 + left_count + right_count;
 }
 
-
-size_t get_duplicate_pairs(Node* node) {
-    if (node == NULL) return 0;
+size_t get_duplicate_pairs(Node *node)
+{
+    if (node == NULL)
+        return 0;
 
     size_t N = node->count;
     size_t duplicates = N * (N - 1);
 
-    return duplicates
-         + get_duplicate_pairs(node->less)
-         + get_duplicate_pairs(node->more);
+    return duplicates + get_duplicate_pairs(node->less) + get_duplicate_pairs(node->more);
 }
 
-void print_tree(const Node* node, int depth) {
-    if (!node) return;
+void print_tree(const Node *node, int depth)
+{
+    if (!node)
+        return;
 
     printf("%llu (%zu)\n",
            (unsigned long long)node->value,
@@ -97,6 +112,7 @@ void print_tree(const Node* node, int depth) {
     printf("\t");
 }
 
-void print_tree_from_root() {
+void print_tree_from_root()
+{
     print_tree(root, 0);
 }

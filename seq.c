@@ -45,8 +45,6 @@ int main () {
         free(data);
         exit_with_error("Error while allocating space for treshold data");
     }
-
-    Node *tree_root = NULL;
     
     pack_threshold_msb_cubes(data, cubes);
     free(data);
@@ -57,11 +55,10 @@ int main () {
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
     for (cube_idx = 0; cube_idx < cube_count; cube_idx++) {
-        add_node_non_recursive(cubes[cube_idx], true);
+        add_node_non_recursive(cubes[cube_idx]);
     }
 
     printf("%zu\n", get_duplicate_pairs(root));
-    printf("%zu\n", get_duplicate_pairs(tree_root));
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
