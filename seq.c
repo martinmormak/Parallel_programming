@@ -45,7 +45,9 @@ int main () {
     if(!cubes){
         free(data);
         exit_with_error("Error while allocating space for treshold data");
-    } 
+    }
+
+    Node *tree_root = NULL;
     
     pack_threshold_msb_cubes(data, cubes);
     free(data);
@@ -61,13 +63,14 @@ int main () {
                 printf("%ld\n",cubes[index]);
                 print_cube(cubes[index]);
                 search(cubes[index]);
+                tree_root = add_node(tree_root,cubes[index]);
                 printf("\n\n");
             }
         }
     }
 
-    printf("%ld\n",TWINS);
     printf("%zu\n", get_duplicate_pairs(root));
+    printf("%zu\n", get_duplicate_pairs(tree_root));
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);

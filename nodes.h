@@ -27,19 +27,31 @@ Node* create_node(uint64_t value) {
 }
 
 
-void add_node(Node* parrent, uint64_t value){
+Node* add_node(Node* parent, uint64_t value) {
+    if (parent == NULL) {
+        return create_node(value);
+    }
 
-    if(value == parrent->value){
-        increment_value(parrent);
-        return;
-    } 
+    if (value == parent->value) {
+        increment_value(parent);
+        return parent;
+    }
 
-    Node* node;
-    if(value < parrent->value) node = parrent->less;
-    else node = parrent->more;
+    if (value < parent->value) {
+        if (parent->less == NULL) {
+            parent->less = create_node(value);
+        } else {
+            parent->less = add_node(parent->less, value);
+        }
+    } else {
+        if (parent->more == NULL) {
+            parent->more = create_node(value);
+        } else {
+            parent->more = add_node(parent->more, value);
+        }
+    }
 
-    if(node == NULL) node = create_node(value);
-    else add_node(node, value);
+    return parent;
 }
 
 void free_tree(Node* root) {

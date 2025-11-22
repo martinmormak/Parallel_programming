@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "mirror.h"
+#include "nodes.h"
 #include "tree.h"
 
 uint64_t rand_u64() {
@@ -52,6 +53,8 @@ int main() {
     cubes[2] = 3;
     cubes[3] = 4;
 
+    Node *root = NULL;
+
     for(int i = 0; i < 4; i++){
         uint64_t cube = cubes[i];
         uint64_t x = mirror_x(cube);
@@ -62,24 +65,24 @@ int main() {
         uint64_t yz = mirror_yz(cube);
         uint64_t xyz = mirror_xyz(cube);
         printf("Original: %ld\n",cube);
-        search(cube);
+        root = add_node(root,cube);
         printf("Mirror X: %ld\n",x);
-        search(x);
+        root = add_node(root,x);
         printf("Mirror Y: %ld\n",y);
-        search(y);
+        root = add_node(root,y);
         printf("Mirror Z: %ld\n",z);
-        search(z);
+        root = add_node(root,z);
         printf("Mirror XY: %ld\n",xy);
-        search(xy);
+        root = add_node(root,xy);
         printf("Mirror XZ: %ld\n",xz);
-        search(xz);
+        root = add_node(root,xz);
         printf("Mirror YZ: %ld\n",yz);
-        search(yz);
+        root = add_node(root,yz);
         printf("Mirror XYZ: %ld\n",xyz);
-        search(xyz);
+        root = add_node(root,xyz);
     }
 
-    print_tree_from_root();
+    print_tree(root,0);
     printf("\n");
     return 0;
 }
