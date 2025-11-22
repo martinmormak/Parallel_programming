@@ -32,6 +32,22 @@ void print_cubes(uint64_t *cubes) {
         }
     }
 }
+void perform_calculation(uint64_t cube){
+  
+    bool found_copy = false;
+
+    found_copy = found_copy || search_tree_with_mirror(mirror_x(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_y(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_z(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_xy(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_xz(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_yz(cube));
+    found_copy = found_copy || search_tree_with_mirror(mirror_xyz(cube));
+    
+    if (found_copy) search_tree_with_mirror(cube);
+    else search_tree(cube);
+}
+
 
 int main () {
 
@@ -51,14 +67,19 @@ int main () {
 
     size_t cube_count = W * H;
     struct timespec t0, t1;
-    size_t cube_idx = 0;
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
-    for (cube_idx = 0; cube_idx < cube_count; cube_idx++) {
-        add_node_non_recursive(cubes[cube_idx]);
+    for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
+        
+        if(cube_idx == 0) {
+            search_tree(cubes[cube_idx]);
+            continue;
+        }
+
+        if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx]);
     }
 
-    printf("%zu\n", get_duplicate_pairs(root));
+    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);

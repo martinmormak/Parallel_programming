@@ -34,13 +34,12 @@ Node *create_node(uint64_t value)
     return node;
 }
 
-void add_node_non_recursive(uint64_t value)
+bool search_tree(uint64_t value)
 {
-
     if (root == NULL)
     {
         root = create_node(value);
-        return;
+        return true;
     }
 
     Node *current = root;
@@ -53,7 +52,7 @@ void add_node_non_recursive(uint64_t value)
         if (value == current->value)
         {
             increment_value(current);
-            return;
+            return true;
         }
         else if (value < current->value)
         {
@@ -66,10 +65,36 @@ void add_node_non_recursive(uint64_t value)
     }
 
 
-    if (value < parent->value)
-        parent->less = create_node(value);
-    else
-        parent->more = create_node(value);
+    if (value < parent->value) parent->less = create_node(value);
+    else parent->more = create_node(value);
+
+    return false;
+}
+
+bool search_tree_with_mirror(uint64_t value)
+{
+
+    Node *current = root;
+    
+
+    while (current != NULL)
+    {
+        if (value == current->value)
+        {
+            increment_value(current);
+            return true;
+        }
+        else if (value < current->value)
+        {
+            current = current->less;
+        }
+        else
+        {
+            current = current->more;
+        }
+    }
+
+    return false;
 }
 
 size_t free_tree(Node *root)
