@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 typedef struct Node {
     uint64_t value;
@@ -26,30 +27,50 @@ Node* create_node(uint64_t value) {
     return node;
 }
 
+Node *root = NULL;
 
-void add_node(Node* parrent, uint64_t value){
-
-    if(value == parrent->value){
-        increment_value(parrent);
+void add_node_non_recursive(uint64_t value, bool save_node) {
+    
+    if (root == NULL) {
+        root = create_node(value);
         return;
-    } 
+    }
 
-    Node* node;
-    if(value < parrent->value) node = parrent->less;
-    else node = parrent->more;
+    Node* current = root;
+    Node* parent = NULL;
 
-    if(node == NULL) node = create_node(value);
-    else add_node(node, value);
+    while (current != NULL) {
+        parent = current;
+
+        if (value == current->value) {
+            increment_value(current);
+            return;
+        }else if (value < current->value) {
+            current = current->less;
+        }else {
+            current = current->more;
+        }
+    }
+
+    if(!save_node) return;
+
+    if (value < parent->value) parent->less = create_node(value);
+    else parent->more = create_node(value);
 }
 
-void free_tree(Node* root) {
-    if (root == NULL) return;       
 
-    free_tree(root->less);
-    free_tree(root->more);
+size_t free_tree(Node* root) {
+    if (root == NULL)
+        return 0;
+
+    size_t left_count  = free_tree(root->less);
+    size_t right_count = free_tree(root->more);
 
     free(root);
+
+    return 1 + left_count + right_count;
 }
+
 
 size_t get_duplicate_pairs(Node* node) {
     if (node == NULL) return 0;
@@ -60,4 +81,22 @@ size_t get_duplicate_pairs(Node* node) {
     return duplicates
          + get_duplicate_pairs(node->less)
          + get_duplicate_pairs(node->more);
+}
+
+void print_tree(const Node* node, int depth) {
+    if (!node) return;
+
+    printf("%llu (%zu)\n",
+           (unsigned long long)node->value,
+           node->count);
+
+    print_tree(node->less, depth + 1);
+    printf("\t");
+
+    print_tree(node->more, depth + 1);
+    printf("\t");
+}
+
+void print_tree_from_root() {
+    print_tree(root, 0);
 }

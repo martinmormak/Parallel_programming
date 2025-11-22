@@ -1,7 +1,6 @@
 #include "common.h"
 #include "nodes.h"
 #include "mirror.h"
-#include "tree.h"
 
 void print_cube(uint64_t cube) {
     for (int z = 0; z < 4; z++) {
@@ -50,23 +49,15 @@ int main () {
     pack_threshold_msb_cubes(data, cubes);
     free(data);
 
+    size_t cube_count = W * H;
     struct timespec t0, t1;
+    size_t cube_idx = 0;
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
-    
-    for (size_t y = 0; y < H; y++) {
-        for (size_t x = 0; x < W; x++) {
-            size_t index = y * W + x;
-            if(cubes[index] > 0) {
-                printf("%ld\n",cubes[index]);
-                print_cube(cubes[index]);
-                search(cubes[index]);
-                printf("\n\n");
-            }
-        }
+    for (cube_idx = 0; cube_idx < cube_count; cube_idx++) {
+        add_node_non_recursive(cubes[cube_idx], true);
     }
 
-    printf("%ld\n",TWINS);
     printf("%zu\n", get_duplicate_pairs(root));
 
     clock_gettime(CLOCK_MONOTONIC, &t1);
@@ -74,6 +65,8 @@ int main () {
 
     printf("SEQ: compute time = %.6f s\n", elapsed);
 
+    printf("FREED NODES: %zu\n", free_tree(root));
+    
     free(cubes);
     return 0;
 }

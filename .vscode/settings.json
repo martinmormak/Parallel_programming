@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "nodes.h": "c",
+        "common.h": "c",
+        "mirror.h": "c"
+    }
+}
