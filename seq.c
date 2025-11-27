@@ -32,6 +32,7 @@ void print_cubes(uint64_t *cubes) {
         }
     }
 }
+
 void perform_calculation(uint64_t cube){
   
     bool found_copy = false;
@@ -54,6 +55,8 @@ int main () {
     printf("SEQ: reading c8.raw (1024x1024x64)\n");
     uint8_t *data = read_data("c8.raw");
     
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
     printf("SEQ: thresholding (>%d)\n", THRESHOLD);
     uint64_t *cubes = (uint64_t *)malloc(W * H * sizeof(uint64_t));
 
@@ -66,8 +69,6 @@ int main () {
     free(data);
 
     size_t cube_count = W * H;
-    struct timespec t0, t1;
-    clock_gettime(CLOCK_MONOTONIC, &t0);
 
     for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
         
