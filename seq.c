@@ -3,11 +3,11 @@
 #include "mirror.h"
 
 void print_cube(uint64_t cube) {
-    for (int z = 0; z < 4; z++) {
+    for (int z = 0; z < BD; z++) {
         printf("Layer z = %d\n", z);
 
-        for (int y = 0; y < 4; y++) {
-            for (int x = 0; x < 4; x++) {
+        for (int y = 0; y < BH; y++) {
+            for (int x = 0; x < BW; x++) {
 
                 int bit_index = z * 16 + y * 4 + x;
                 int bit = (cube >> bit_index) & 1;
@@ -58,17 +58,17 @@ int main () {
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
     printf("SEQ: thresholding (>%d)\n", THRESHOLD);
-    uint64_t *cubes = (uint64_t *)malloc(W * H * sizeof(uint64_t));
+    uint64_t *cubes = (uint64_t *)malloc(W / BW * H / BH * D / BD * sizeof(uint64_t));
 
     if(!cubes){
         free(data);
         exit_with_error("Error while allocating space for treshold data");
     }
     
-    pack_threshold_msb_cubes(data, cubes);
+    pack_threshold_msb_cubes2(data, cubes);
     free(data);
 
-    size_t cube_count = W * H;
+    size_t cube_count = W / BW * H / BH * D / BD;
 
     for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
         
