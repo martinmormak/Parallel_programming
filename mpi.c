@@ -49,12 +49,8 @@ void print_cubes(uint64_t *cubes) {
 }
 
 
-/* ---------------------------------------------------------
-   Hlavná MPI paralelná verzia mirror výpočtov
---------------------------------------------------------- */
-void perform_calculation_mpi(uint64_t cube, int rank, int size)
+void perform_calculation(uint64_t cube, int rank, int size)
 {
-    /* Rozdelenie mirror funkcií medzi MPI procesy */
     int base = num_mirrors / size;
     int rem  = num_mirrors % size;
 
@@ -66,17 +62,14 @@ void perform_calculation_mpi(uint64_t cube, int rank, int size)
     for (int i = 0; i < num_mirrors; i++)
         local_results[i] = 0;
 
-    /* Každý proces počíta len svoj rozsah mirror funkcií */
     for (int i = start; i < end; i++) {
         local_results[i] = mirror_funcs[i](cube);
     }
 
-    /* Zber výsledkov u rank 0 */
     uint64_t all_results[num_mirrors];
     MPI_Reduce(local_results, all_results, num_mirrors,
                MPI_UNSIGNED_LONG_LONG, MPI_BOR, 0, MPI_COMM_WORLD);
 
-    /* Rank 0 pracuje presne ako pôvodná sekvenčná verzia */
     if (rank == 0) {
 
         bool found_copy = false;
@@ -93,10 +86,6 @@ void perform_calculation_mpi(uint64_t cube, int rank, int size)
     }
 }
 
-
-/* ---------------------------------------------------------
-   HLAVNÝ PROGRAM MPI
---------------------------------------------------------- */
 int main(int argc, char *argv[]) {
     MPI_Init(&argc, &argv);
 
@@ -130,19 +119,15 @@ int main(int argc, char *argv[]) {
         free(data);
     }
 
-    /* Broadcast cube_count všetkým procesom */
     MPI_Bcast(&cube_count, 1, MPI_UNSIGNED_LONG_LONG, 0, MPI_COMM_WORLD);
 
-    /* Alokácia pre všetkých */
     if (rank != 0) {
         cubes = malloc(cube_count * sizeof(uint64_t));
     }
 
-    /* Distribúcia všetkých cubes všetkým procesom */
     MPI_Bcast(cubes, cube_count, MPI_UNSIGNED_LONG_LONG, 0, MPI_COMM_WORLD);
 
 
-    /* Hlavné spracovanie (len rank 0 zapisuje do stromu) */
     for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
 
         uint64_t cube = cubes[cube_idx];
@@ -153,7 +138,7 @@ int main(int argc, char *argv[]) {
         }
 
         if (cube > 0) {
-            perform_calculation_mpi(cube, rank, size);
+            perform_calculation(cube, rank, size);
         }
     }
 
