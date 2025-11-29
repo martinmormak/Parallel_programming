@@ -2,11 +2,25 @@
 #include "nodes.h"
 #include "mirror.h"
 
+#include <pthread.h>
+
 typedef struct {
-    uint64_t *cubes;
-    size_t start;
-    size_t end;
-} ThreadArgs;
+    uint64_t input;
+    uint64_t (*mirror_func)(uint64_t);
+    uint64_t output;
+} mirror_task_t;
+
+uint64_t (*mirror_funcs[])(uint64_t) = {
+    mirror_x,
+    mirror_y,
+    mirror_z,
+    mirror_xy,
+    mirror_xz,
+    mirror_yz,
+    mirror_xyz
+};
+
+int num_mirrors = sizeof(mirror_funcs) / sizeof(mirror_funcs[0]);
 
 void print_cube(uint64_t cube) {
     for (int z = 0; z < BD; z++) {
@@ -39,65 +53,63 @@ void print_cubes(uint64_t *cubes) {
     }
 }
 
-void perform_calculation(uint64_t cube){
-  
-    bool found_copy = false;
-
-    found_copy = found_copy || search_tree_with_mirror(mirror_x(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_y(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_z(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_xy(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_xz(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_yz(cube));
-    found_copy = found_copy || search_tree_with_mirror(mirror_xyz(cube));
-    
-    if (found_copy) search_tree_with_mirror(cube);
-    else search_tree(cube);
-}
-
-void *worker(void *arg) {
-    ThreadArgs *args = (ThreadArgs*)arg;
-
-    for (size_t i = args->start; i < args->end; i++) {
-        if (args->cubes[i] > 0) {
-            perform_calculation(args->cubes[i]);
-        }
-    }
-
+void* compute_mirror(void* arg) {
+    mirror_task_t* task = (mirror_task_t*)arg;
+    task->output = task->mirror_func(task->input);
     return NULL;
 }
 
-void run_parallel(uint64_t *cubes, size_t cube_count, int thread_count)
-{
-    // run the first iteration sequentially
-    if (cube_count > 0)
-        search_tree(cubes[0]);
+void perform_calculation(uint64_t cube, int num_threads){
 
-    pthread_t threads[thread_count];
-    ThreadArgs args[thread_count];
+    if (num_threads > num_mirrors) num_threads = num_mirrors;
 
-    size_t work_size = cube_count - 1;  // exclude index 0
-    size_t chunk = work_size / thread_count;
+    pthread_t threads[num_threads];
+    mirror_task_t tasks[num_mirrors];
 
-    for (int t = 0; t < thread_count; t++) {
-
-        args[t].cubes = cubes;
-
-        args[t].start = 1 + t * chunk;
-
-        if (t == thread_count - 1) {
-            args[t].end = cube_count; // last thread → take overflow
-        } else {
-            args[t].end = 1 + (t + 1) * chunk;
-        }
-
-        pthread_create(&threads[t], NULL, worker, &args[t]);
+    for (int i = 0; i < num_mirrors; i++) {
+        tasks[i].input = cube;
+        tasks[i].mirror_func = mirror_funcs[i];
+        tasks[i].output = 0;
     }
 
-    // wait for all threads
-    for (int t = 0; t < thread_count; t++) {
-        pthread_join(threads[t], NULL);
+    typedef struct {
+        mirror_task_t *tasks;
+        int start_index;
+        int end_index;
+    } worker_args_t;
+
+    void* worker_function(void* arg) {
+        worker_args_t* args = (worker_args_t*)arg;
+        for (int i = args->start_index; i < args->end_index; i++)
+            args->tasks[i].output = args->tasks[i].mirror_func(args->tasks[i].input);
+        return NULL;
     }
+
+    worker_args_t worker_args[num_threads];
+    int base = num_mirrors / num_threads;
+    int rem = num_mirrors % num_threads;
+    int idx = 0;
+    for (int i = 0; i < num_threads; i++) {
+        int count = base + (i < rem ? 1 : 0);
+        worker_args[i].tasks = tasks;
+        worker_args[i].start_index = idx;
+        worker_args[i].end_index = idx + count;
+        pthread_create(&threads[i], NULL, worker_function, &worker_args[i]);
+        idx += count;
+    }
+
+    for (int i = 0; i < num_threads; i++) {
+        pthread_join(threads[i], NULL);
+    }
+  
+    bool found_copy = false;
+
+    for (int i = 0; i < num_mirrors; i++) {
+        found_copy = found_copy || search_tree_with_mirror(tasks[i].output);
+    }
+    
+    if (found_copy) search_tree_with_mirror(cube);
+    else search_tree(cube);
 }
 
 int main () {
@@ -120,7 +132,15 @@ int main () {
 
     size_t cube_count = W / BW * H / BH * D / BD;
 
-    run_parallel(cubes, cube_count, 1);
+    for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
+        
+        if(cube_idx == 0) {
+            search_tree(cubes[cube_idx]);
+            continue;
+        }
+
+        if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx], 4);
+    }
 
     printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
 

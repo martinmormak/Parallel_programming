@@ -1,14 +1,11 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdbool.h>
-#include <pthread.h>
 
 typedef struct Node
 {
     uint64_t value;
     size_t count;
-
-    pthread_mutex_t lock;
 
     struct Node *less;
     struct Node *more;
@@ -20,9 +17,7 @@ void increment_value(Node *node)
 {
     if (node == NULL)
         return;
-    pthread_mutex_lock(&node->lock);
     node->count++;
-    pthread_mutex_unlock(&node->lock);
 }
 
 Node *create_node(uint64_t value)
@@ -33,7 +28,6 @@ Node *create_node(uint64_t value)
 
     node->value = value;
     node->count = 1;
-    pthread_mutex_init(&node->lock, NULL);
     node->less = NULL;
     node->more = NULL;
 
