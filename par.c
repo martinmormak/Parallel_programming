@@ -139,7 +139,7 @@ int main () {
             continue;
         }
 
-        if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx], 4);
+        if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx], 8);
     }
 
     printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));

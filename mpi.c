@@ -17,9 +17,6 @@ uint64_t (*mirror_funcs[])(uint64_t) = {
 int num_mirrors = sizeof(mirror_funcs) / sizeof(mirror_funcs[0]);
 
 
-/* ---------------------------------------------------------
-   Pomocné výpisové funkcie (nezmenené)
---------------------------------------------------------- */
 void print_cube(uint64_t cube) {
     for (int z = 0; z < BD; z++) {
         printf("Layer z = %d\n", z);
