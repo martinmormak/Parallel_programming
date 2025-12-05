@@ -13,7 +13,6 @@ void perform_calculation(uint64_t cube){
     search_tree_with_mirror(mirror_xz(cube))  ||
     search_tree_with_mirror(mirror_yz(cube))  ||
     search_tree_with_mirror(mirror_xyz(cube));
-
     
     if (found_copy) search_tree_with_mirror(cube);
     else search_tree(cube);
@@ -36,9 +35,7 @@ int main () {
     for (cube_idx = 1; cube_idx < cube_count; cube_idx++) {
         if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx]);
     }
-
     
-    count_occurrences(cubes, cube_count);
     clock_gettime(CLOCK_MONOTONIC, &t1);
 
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);

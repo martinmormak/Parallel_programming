@@ -1,31 +1,17 @@
 
-void print_cube(uint64_t cube) {
-    for (int z = 0; z < BD; z++) {
-        printf("Layer z = %d\n", z);
-
-        for (int y = 0; y < BH; y++) {
-            for (int x = 0; x < BW; x++) {
-
-                int bit_index = z * 16 + y * 4 + x;
-                int bit = (cube >> bit_index) & 1;
-
-                printf("%d ", bit);
+#include <stdint.h>
+void print_cube_side_by_side(uint64_t cube, size_t cube_idx) {
+    printf("Cube %lld:\n", cube_idx);
+    for (int y = 0; y < 4; y++) {              
+        for (int z = 0; z < 4; z++) {         
+            for (int x = 0; x < 4; x++) {     
+                int bit_index = z*16 + y*4 + x;
+                uint64_t mask = 1ULL << bit_index;
+                printf("%c", (cube & mask) ? '#' : '.');
             }
-            printf("\n");
+            printf(" "); 
         }
         printf("\n");
     }
-}
-
-void print_cubes(uint64_t *cubes) {
-    for (size_t y = 0; y < H; y++) {
-        for (size_t x = 0; x < W; x++) {
-            size_t index = y * W + x;
-            if(cubes[index] > 0) {
-                printf("[%zu,%zu] = 0x%016llx\n",
-                   x, y,
-                   (unsigned long long)cubes[index]);
-            }
-        }
-    }
+    printf("\n");
 }

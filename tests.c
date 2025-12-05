@@ -1,125 +1,91 @@
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
-#include <assert.h>
+#include "header_files/common.h"
+#include "header_files/nodes.h"
+#include "header_files/mirror.h"
+#include "header_files/hashtable.h"
+#include "header_files/print.h"
 
-#define THRESHOLD 25
+void perform_calculation(uint64_t cube){
 
-uint64_t pack_single_cube(const uint8_t input[64])
-{
-    uint64_t cube = 0;
-
-    for (int z = 0; z < 4; z++)
-    for (int y = 0; y < 4; y++)
-    for (int x = 0; x < 4; x++)
-    {
-        int idx = x + 4 * (y + 4 * z);
-        uint8_t bit = (input[idx] > THRESHOLD) ? 1 : 0;
-
-        if (!bit) continue;
-
-        int bit_index = 63 - (z * 16 + y * 4 + x);
-        cube |= (uint64_t)1 << bit_index;
-    }
-
-    return cube;
-}
-
-void test_all_zero()
-{
-    uint8_t data[64] = {0};
-    uint64_t cube = pack_single_cube(data);
-    assert(cube == 0);
-    printf("test_all_zero passed\n");
-}
-
-void test_all_one()
-{
-    uint8_t data[64];
-    for (int i = 0; i < 64; i++)
-        data[i] = 255;
-
-    uint64_t cube = pack_single_cube(data);
-    assert(cube == 0xFFFFFFFFFFFFFFFFULL);
-    printf("test_all_one passed\n");
-}
-
-void test_single_bit()
-{
-    uint8_t data[64] = {0};
-
+    bool found_copy =
+    search_tree_with_mirror(mirror_x(cube))   ||
+    search_tree_with_mirror(mirror_y(cube))   ||
+    search_tree_with_mirror(mirror_z(cube))   ||
+    search_tree_with_mirror(mirror_xy(cube))  ||
+    search_tree_with_mirror(mirror_xz(cube))  ||
+    search_tree_with_mirror(mirror_yz(cube))  ||
+    search_tree_with_mirror(mirror_xyz(cube));
     
-    data[0] = 255;   
-
-    uint64_t cube = pack_single_cube(data);
-
-    uint64_t expected = 1ULL << 63;
-    assert(cube == expected);
-
-    printf("test_single_bit passed\n");
+    if (found_copy) search_tree_with_mirror(cube);
+    else search_tree(cube);
 }
 
-void test_last_bit()
-{
-    uint8_t data[64] = {0};
+int main () {
 
+    uint64_t *cubes = (uint64_t *)malloc(W / BW * H / BH * D / BD * sizeof(uint64_t));
+    
 
-    data[63] = 255;
+    size_t cube_count = W / BW * H / BH * D / BD;
 
-    uint64_t cube = pack_single_cube(data);
+    // --- TESTING: 4 random 4x4x4 voxel cubes ---
+    // (one 64-bit integer per cube)
+    cubes[0] = 0b1011000110100011101100011010001110110001101000111011000110100011ULL;
+    cubes[1] = 0b0101110010010111010000101100111101110001110010111000010110011100ULL;
+    cubes[2] = 0b1110000100110101100011001110000100110101100011001110000100110101ULL;
+    cubes[3] = 0b0001101110100011011110000110001101111000011000110111100001100011ULL;
+    cubes[4] = 0x0200008000000001ULL;  // base
 
-    uint64_t expected = 1ULL;
-    assert(cube == expected);
+    int mir_idx = 5;
+    // cube 5 = X mirror of cube 4
+    cubes[mir_idx++]  = 0x0400001000000008ULL;
 
-    printf("test_last_bit passed\n");
-}
+    // cube 6 = Y mirror of cube 4
+    cubes[mir_idx++]  = 0x0020080000001000ULL;
 
-void test_checkerboard()
-{
-    uint8_t data[64];
+    // cube 7 = Z mirror of cube 4
+    cubes[mir_idx++]  = 0x0001000000800200ULL;
 
-    for (int i = 0; i < 64; i++)
-        data[i] = (i % 2 == 0) ? 37 : 0;
+    // cube 8 = XY mirror of cube 4
+    cubes[mir_idx++]  = mirror_x(mirror_y(cubes[4]));
 
-    uint64_t cube = pack_single_cube(data);
+    // cube 9 = XZ mirror of cube 4
+    cubes[mir_idx++]  = mirror_x(mirror_z(cubes[4]));
 
-    uint64_t expected = 0;
-    for (int i = 0; i < 64; i += 2)
-    {
-        int bit_index = 63 - i;
-        expected |= (1ULL << bit_index);
+    // cube 10 = YZ mirror of cube 4
+    cubes[mir_idx++] = mirror_z(mirror_y(cubes[4]));
+
+    // cube 11 = XYZ mirror of cube 4
+    cubes[mir_idx++] = mirror_x(mirror_z(mirror_y(cubes[4])));
+
+    // --- TESTING OVERRIDE: only 10 cubes are non-zero ---
+    for (size_t i = mir_idx; i < cube_count; i++) {
+            cubes[i] = 0;
     }
+    // -----------------------------------------------
 
-    assert(cube == expected);
+    struct timespec t0, t1;
+    size_t cube_idx;
+    
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    
+    search_tree(cubes[0]);
+    for (cube_idx = 1; cube_idx < cube_count; cube_idx++) {
+        if(cubes[cube_idx] > 0){
+            perform_calculation(cubes[cube_idx]);
+            print_cube_side_by_side(cubes[cube_idx], cube_idx);
+        }
 
-    printf("test_checkerboard passed\n");
-}
+    }
+    
+    count_occurrences(cubes, cube_count);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
 
-void test_8th_bit()
-{
-    uint8_t block[64] = {0};
-    block[56] = 255;  
+    double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
 
-    uint64_t cube = pack_single_cube(block);
-    uint64_t expected = 128;
+    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
+    printf("FREED NODES: %zu\n", free_tree(root));
+    printf("SEQ: compute time = %.6f s\n", elapsed);
 
-    assert(cube == expected);
+    free(cubes);
 
-    printf("test_8th_bit passed\n\n");
-}
-
-void cube_packing_tests(){
-    test_all_zero();
-    test_all_one();
-    test_single_bit();
-    test_last_bit();
-    test_checkerboard();
-    test_8th_bit();
-    printf("\nAll cube packing tests passed.\n");
-}
-
-int main()
-{
-    cube_packing_tests();
     return 0;
 }
