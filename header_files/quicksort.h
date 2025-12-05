@@ -42,7 +42,9 @@ void quicksort(uint64_t array[], size_t low, size_t high) {
     }
 }
 
-void count_unique(uint64_t array[], size_t n, size_t counts[]){
+void count_unique(uint64_t array[], size_t n, uint64_t counts[]){
+    printf("count\n");
+
     if (n == 0) return;
 
     uint64_t current_value = array[0];
@@ -71,8 +73,9 @@ void count_unique(uint64_t array[], size_t n, size_t counts[]){
 }
 
 
-int has_pair(uint64_t cube, uint64_t cubes[], size_t counts[], size_t start) {
+int has_pair(uint64_t cube, uint64_t cubes[], uint64_t counts[], size_t start) {
     uint64_t temp;
+    printf("pair\n");
 
     // X mirror
     temp = mirror_x(cube);
@@ -126,7 +129,7 @@ int has_pair(uint64_t cube, uint64_t cubes[], size_t counts[], size_t start) {
     return -1;
 }
 
-void add_dupes(uint64_t cubes[], size_t counts[]){
+void add_dupes(uint64_t cubes[], uint64_t counts[]){
 
     for (size_t cube_idx = 0; counts[cube_idx] > 0; cube_idx++)
     {

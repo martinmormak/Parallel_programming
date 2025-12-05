@@ -16,6 +16,7 @@ int main () {
     clock_gettime(CLOCK_MONOTONIC, &t0);
     
     quicksort(cubes, 0, cube_count);
+    printf("after quick\n");
     count_unique(cubes, cube_count, count);
     add_dupes(cubes, count);
     
