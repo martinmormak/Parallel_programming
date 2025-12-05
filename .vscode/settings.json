@@ -2,6 +2,8 @@
     "files.associations": {
         "nodes.h": "c",
         "common.h": "c",
-        "mirror.h": "c"
+        "mirror.h": "c",
+        "print.h": "c",
+        "stdlib.h": "c"
     }
 }
