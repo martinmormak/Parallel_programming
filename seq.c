@@ -33,7 +33,7 @@ int main () {
     
     search_tree(cubes[0]);
     for (cube_idx = 1; cube_idx < cube_count; cube_idx++) {
-        if(cubes[cube_idx] > 0) perform_calculation(cubes[cube_idx]);
+        perform_calculation(cubes[cube_idx]);
     }
     
     clock_gettime(CLOCK_MONOTONIC, &t1);
