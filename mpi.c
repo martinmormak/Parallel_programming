@@ -1,6 +1,6 @@
-#include "common.h"
-#include "nodes.h"
-#include "mirror.h"
+#include "header_files/common.h"
+#include "header_files/nodes.h"
+#include "header_files/mirror.h"
 
 #include <mpi.h>
 

@@ -1,8 +1,7 @@
-#include "common.h"
-#include "nodes.h"
-#include "mirror.h"
-#include "hashtable.h"
-
+#include "header_files/common.h"
+#include "header_files/nodes.h"
+#include "header_files/mirror.h"
+#include "header_files/hashtable.h"
 
 void perform_calculation(uint64_t cube){
 
