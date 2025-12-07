@@ -112,7 +112,7 @@ int main(int argc, char *argv[]) {
             exit_with_error("Error allocating cubes");
         }
 
-        pack_threshold_msb_cubes2(data, cubes);
+        pack_threshold_msb_cubes(data, cubes);
         free(data);
     }
 
