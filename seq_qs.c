@@ -20,10 +20,10 @@ int main () {
     
     clock_gettime(CLOCK_MONOTONIC, &t1);
 
-    double elapsed = time_to_sec(&t1) - timespec_to_sec(&t0);
+    double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
 
     size_t zero_cubes = original_cube_count - cube_count;
-    printf("PAIRS FOUND: %zu\n", get_pair_count(count, cube_count) + (zero_cubes * (zero_cubes - 1)));
+    printf("PAIRS FOUND: %zu\n", get_pair_count(count, cube_count));
     printf("SEQ: compute time = %.6f s\n", elapsed);
 
     free(cubes);

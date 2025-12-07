@@ -47,7 +47,7 @@ uint8_t *read_data(const char *filename)
     if (read != DATA_SIZE)
         fprintf(stderr, "Warning: expected %zu bytes but read %zu\n", DATA_SIZE, read);
 
-    printf("AMOUNT OF DATA READ: %ld\n", read);
+    printf("AMOUNT OF DATA READ: %lld\n", read);
     fclose(file);
     return buffer;
 }

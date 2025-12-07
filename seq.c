@@ -41,7 +41,7 @@ int main () {
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
 
     size_t zero_cubes = original_cube_count - cube_count;
-    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root) + (zero_cubes * (zero_cubes - 1)));
+    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
     printf("FREED NODES: %zu\n", free_tree(root));
     printf("SEQ: compute time = %.6f s\n", elapsed);
 
