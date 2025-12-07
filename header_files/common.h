@@ -93,7 +93,26 @@ void pack_threshold_msb_cubes(const uint8_t *input_data, uint64_t *cubes)
     }
 }
 
-void prepare_data(uint64_t *cubes)
+
+size_t compact_cubes(uint64_t *cubes, size_t num_cubes)
+{
+    size_t write_idx = 0;
+
+    for (size_t read_idx = 0; read_idx < num_cubes; ++read_idx) {
+        if (cubes[read_idx] != 0) {
+            cubes[write_idx++] = cubes[read_idx];
+        }
+    }
+
+    for (size_t idx = write_idx; idx < num_cubes; ++idx) {
+        cubes[idx] = 0;
+    }
+
+    return write_idx;  
+}
+
+
+size_t prepare_data(uint64_t *cubes)
 {
     printf("Reading c8.raw (1024x1024x64)\n");
     uint8_t *data = read_data("c8.raw");
@@ -106,5 +125,8 @@ void prepare_data(uint64_t *cubes)
     }
 
     pack_threshold_msb_cubes(data, cubes);
+    size_t reduced_cube_count = compact_cubes(cubes, W / BW * H / BH * D / BD);
     free(data);
+
+    return reduced_cube_count;
 }
