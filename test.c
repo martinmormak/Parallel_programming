@@ -1,85 +1,106 @@
-#include <stdio.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include "mirror.h"
-#include "nodes.h"
+#include "header_files/common.h"
+#include "header_files/nodes.h"
+#include "header_files/quicksort.h"
+#include "header_files/print.h"
 
-uint64_t rand_u64() {
-    uint64_t r = 0;
-    for (int i = 0; i < 4; i++) {
-        r = (r << 16) | (uint64_t)(rand() & 0xFFFF);
-    }
-    return r;
+#include <stdbool.h>
+#include <inttypes.h>
+
+void perform_calculation(uint64_t cube){
+
+    bool found_copy =
+    search_tree_with_mirror(mirror_x(cube))   ||
+    search_tree_with_mirror(mirror_y(cube))   ||
+    search_tree_with_mirror(mirror_z(cube))   ||
+    search_tree_with_mirror(mirror_xy(cube))  ||
+    search_tree_with_mirror(mirror_xz(cube))  ||
+    search_tree_with_mirror(mirror_yz(cube))  ||
+    search_tree_with_mirror(mirror_xyz(cube));
+    
+    if (!found_copy) search_tree(cube);
 }
 
-void print_bits(uint64_t value) {
-    for (int i = 63; i >= 0; i--) {
-        uint64_t bit = (value >> i) & 1ULL;
-        putchar(bit ? '1' : '0');
+int tester = 597;
+void do_seq(){
+    uint64_t *cubes = (uint64_t *)malloc(W / BW * H / BH * D / BD * sizeof(uint64_t));
+    
+    size_t original_cube_count = W / BW * H / BH * D / BD;
+    size_t cube_count = prepare_data(cubes);
+    int test_idx = tester;
 
-        // Optional grouping (e.g., 8-bit groups)
-        if (i % 4 == 0 && i != 0)
-            putchar(' ');
-        if (i % 16 == 0 && i != 0)
-            putchar('\n');
+    struct timespec t0, t1;
+    size_t cube_idx;
+
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    
+    search_tree(cubes[0]);
+    for (cube_idx = 1; cube_idx < test_idx; cube_idx++) {
+        perform_calculation(cubes[cube_idx]);
     }
-    putchar('\n');
+    
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+
+    double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
+
+    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
+    printf("FREED NODES: %zu\n", free_tree(root));
+    printf("SEQ: compute time = %.6f s\n", elapsed);
+
+    free(cubes);
 }
 
-void print_bits_3d(uint64_t v) {
-    for (int z = 0; z < 4; z++) {
-        printf("z = %d\n", z);
+void do_seq_qs(){
+    uint64_t *cubes = (uint64_t *)malloc(W / BW * H / BH * D / BD * sizeof(uint64_t));
+    uint64_t *occurance_counter =  calloc(W / BW * H / BH * D / BD , sizeof(uint64_t));
 
-        for (int y = 0; y < 4; y++) {
+    size_t original_cube_count = W / BW * H / BH * D / BD;
+    size_t cube_count =  prepare_data(cubes);
+    int test_idx = tester;
 
-            for (int x = 0; x < 4; x++) {
-                int bitIndex = z * 16 + y * 4 + x;
-                uint64_t bit = (v >> bitIndex) & 1ULL;
-                putchar(bit ? '1' : '0');
-            }
+    struct timespec t0, t1;
+    printf("%" PRIu64 "\n", mirror_x(cubes[596]));
+    print_cube_side_by_side(mirror_x(cubes[596]),-1);
 
-            putchar('\n'); // next row (y)
-        }
-
-        putchar('\n');     // next layer (z)
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    
+    quicksort(cubes, 0, test_idx - 1) ;
+    
+    for (size_t i = 0; i < test_idx; i++)
+    {
+        printf("%" PRIu64 "\n", cubes[i]);
+        print_cube_side_by_side(cubes[i],i);
     }
+    
+    test_idx = count_unique(cubes, test_idx, occurance_counter);
+    
+    for (size_t i = 0; i < test_idx; i++)
+    {
+        printf("CU %" PRIu64 "\n", cubes[i]);
+       // print_cube_side_by_side(cubes[i],i);
+        printf("%lld\n", occurance_counter[i]);
+    }
+
+  
+
+    printf("TEST IDX %" PRIu64 "\n", test_idx);
+    add_dupes(cubes, occurance_counter, test_idx);
+
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+
+    double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
+
+    printf("PAIRS FOUND: %zu\n", get_pair_count(occurance_counter, test_idx));
+    printf("SEQ: compute time = %.6f s\n", elapsed);
+
+    free(cubes);
 }
 
-int main() {
-    uint64_t *cubes = malloc(100 * sizeof(uint8_t));
-    cubes[0] = 1;
-    cubes[1] = 2;
-    cubes[2] = 3;
-    cubes[3] = 4;
 
-    for(int i = 0; i < 4; i++){
-        uint64_t cube = cubes[i];
-        uint64_t x = mirror_x(cube);
-        uint64_t y = mirror_y(cube);
-        uint64_t z = mirror_z(cube);
-        uint64_t xy = mirror_xy(cube);
-        uint64_t xz = mirror_xz(cube);
-        uint64_t yz = mirror_yz(cube);
-        uint64_t xyz = mirror_xyz(cube);
-        printf("Original: %lld\n",cube);
-        add_node_non_recursive(cube);
-        printf("Mirror X: %lld\n",x);
-        add_node_non_recursive(x);
-        printf("Mirror Y: %lld\n",y);
-        add_node_non_recursive(y);
-        printf("Mirror Z: %lld\n",z);
-        add_node_non_recursive(z);
-        printf("Mirror XY: %lld\n",xy);
-        add_node_non_recursive(xy);
-        printf("Mirror XZ: %lld\n",xz);
-        add_node_non_recursive(xz);
-        printf("Mirror YZ: %lld\n",yz);
-        add_node_non_recursive(yz);
-        printf("Mirror XYZ: %lld\n",xyz);
-        add_node_non_recursive(xyz);
-    }
+int main () {
 
-    print_tree_from_root();
-    printf("\n");
+    do_seq();
+    do_seq_qs();
+   
+
     return 0;
 }
