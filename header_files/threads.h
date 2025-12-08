@@ -44,9 +44,6 @@ void threadpool_init(int thread_count) {
     }
 }
 
-
-/* ---------------- Public API ---------------- */
-
 void threadpool_add(void (*func)(void*), void *arg) {
     job_t *job = malloc(sizeof(job_t));
     job->func = func;
@@ -66,4 +63,3 @@ void threadpool_add(void (*func)(void*), void *arg) {
     pthread_cond_signal(&job_cond);
     pthread_mutex_unlock(&job_mutex);
 }
-

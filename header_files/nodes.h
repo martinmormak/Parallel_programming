@@ -120,24 +120,3 @@ size_t get_duplicate_pairs(Node *node)
 
     return duplicates + get_duplicate_pairs(node->less) + get_duplicate_pairs(node->more);
 }
-
-void print_tree(const Node *node, int depth)
-{
-    if (!node)
-        return;
-
-    printf("%llu (%zu)\n",
-           (unsigned long long)node->value,
-           node->count);
-
-    print_tree(node->less, depth + 1);
-    printf("\t");
-
-    print_tree(node->more, depth + 1);
-    printf("\t");
-}
-
-void print_tree_from_root()
-{
-    print_tree(root, 0);
-}
