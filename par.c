@@ -1,98 +1,76 @@
 #include "header_files/common.h"
-#include "header_files/nodes.h"
-#include "header_files/mirror.h"
+#include "header_files/quicksort.h"
 #include "header_files/threads.h"
+#include <stdbool.h>
 
-#define MIRROR_COUNT   7
+#define MIRROR_COUNT 7
+#define THREADS_COUNT 8
 
 uint64_t t_cube;
 bool found;
 int counter;
 
-void calc_mirror_x()  { 
-    if (search_tree_with_mirror(mirror_x(t_cube)))
-        found = true; 
+typedef struct {
+    uint64_t *arr;
+    long left;
+    long right;
+} sort_task_t;
+
+static void sort_func(void *arg) {
+    sort_task_t *t = arg;
+    quicksort(t->arr, t->left, t->right);
+    free(t);
 }
 
-void calc_mirror_y()  { 
-    if (search_tree_with_mirror(mirror_y(t_cube)))
-        found = true; 
+void quicksort_parallel(uint64_t *arr, long left, long right) {
+    if (left >= right) return;
+
+    size_t pivot_index = partition(arr, left, right);
+
+    sort_task_t *task = malloc(sizeof(sort_task_t));
+    task->arr = arr;
+
+    if (pivot_index - left < right - pivot_index) {
+        quicksort_parallel(arr, left, pivot_index - 1);
+        task->left = pivot_index + 1;
+        task->right = right;
+    } else {
+        quicksort_parallel(arr, pivot_index + 1, right);
+        task->left = left;
+        task->right = pivot_index - 1;
+    }
+
+    threadpool_add(sort_func, task);
 }
-
-void calc_mirror_z()  { 
-    if (search_tree_with_mirror(mirror_z(t_cube)))
-        found = true; 
-}
-
-void calc_mirror_xy() { 
-    if (search_tree_with_mirror(mirror_xy(t_cube)))
-        found = true; 
-}
-
-void calc_mirror_xz() { 
-    if (search_tree_with_mirror(mirror_xz(t_cube)))
-        found = true; 
-}
-
-void calc_mirror_yz() { 
-    if (search_tree_with_mirror(mirror_yz(t_cube)))
-        found = true; 
-}
-
-void calc_mirror_xyz() { 
-    if (search_tree_with_mirror(mirror_xyz(t_cube)))
-        found = true; 
-}
-
-
-void perform_calculation_par(uint64_t cube){
-    t_cube = cube;
-
-    threadpool_add((void*)calc_mirror_x,   NULL);
-    threadpool_add((void*)calc_mirror_y,   NULL);
-    threadpool_add((void*)calc_mirror_z,   NULL);
-    threadpool_add((void*)calc_mirror_xy,  NULL);
-    threadpool_add((void*)calc_mirror_xz,  NULL);
-    threadpool_add((void*)calc_mirror_yz,  NULL);
-    threadpool_add((void*)calc_mirror_xyz, NULL);
-
-    while(!jobs_done);
-    if (found) search_tree_with_mirror(t_cube);
-    else search_tree(t_cube);
-}
-
 
 int main () {
 
     uint64_t *cubes = (uint64_t *)malloc(W / BW * H / BH * D / BD * sizeof(uint64_t));
-    prepare_data(cubes);
+    uint64_t *occurance_counter =  calloc(W / BW * H / BH * D / BD , sizeof(uint64_t));
 
-    size_t cube_count = W / BW * H / BH * D / BD;
+    size_t original_cube_count = W / BW * H / BH * D / BD;
+    size_t cube_count =  prepare_data(cubes);
 
     struct timespec t0, t1;
-    size_t cube_idx;
     
-    threadpool_init(7); 
+    threadpool_init(THREADS_COUNT); 
 
     clock_gettime(CLOCK_MONOTONIC, &t0);
     
-    search_tree(cubes[0]);
-    for (cube_idx = 221000; cube_idx < cube_count; cube_idx++) {
-        found = false;
-        jobs_done = false;
-        if(cubes[cube_idx] > 0) perform_calculation_par(cubes[cube_idx]);
-    }
+    quicksort_parallel(cubes, 0, cube_count - 1);
+    while(active_jobs > 0);
 
+    uint64_t new_count = count_unique(cubes, cube_count, occurance_counter);
+    add_dupes(cubes, occurance_counter, new_count);
+    
     clock_gettime(CLOCK_MONOTONIC, &t1);
 
-    printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
-    
     double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
 
-    printf("SEQ: compute time = %.6f s\n", elapsed);
+    size_t zero_cubes = original_cube_count - cube_count;
+    printf("PAIRS FOUND: %zu\n", get_pair_count(occurance_counter, new_count) + (zero_cubes * (zero_cubes - 1)));
+    printf("PAR: compute time = %.6f s\n", elapsed);
 
-    printf("FREED NODES: %zu\n", free_tree(root));
-    
     free(cubes);
     return 0;
 }
