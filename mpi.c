@@ -1,156 +1,81 @@
-#include "header_files/common.h"
-#include "header_files/nodes.h"
-#include "header_files/mirror.h"
-
 #include <mpi.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <time.h>
+#include "header_files/common.h"
+#include "header_files/quicksort.h"
 
-uint64_t (*mirror_funcs[])(uint64_t) = {
-    mirror_x,
-    mirror_y,
-    mirror_z,
-    mirror_xy,
-    mirror_xz,
-    mirror_yz,
-    mirror_xyz
-};
+#define MIRROR_COUNT 7
 
-int num_mirrors = sizeof(mirror_funcs) / sizeof(mirror_funcs[0]);
-
-
-void print_cube(uint64_t cube) {
-    for (int z = 0; z < BD; z++) {
-        printf("Layer z = %d\n", z);
-        for (int y = 0; y < BH; y++) {
-            for (int x = 0; x < BW; x++) {
-                int bit_index = z * 16 + y * 4 + x;
-                int bit = (cube >> bit_index) & 1;
-                printf("%d ", bit);
-            }
-            printf("\n");
-        }
-        printf("\n");
-    }
-}
-
-void print_cubes(uint64_t *cubes) {
-    for (size_t y = 0; y < H; y++) {
-        for (size_t x = 0; x < W; x++) {
-            size_t index = y * W + x;
-            if(cubes[index] > 0) {
-                printf("[%zu,%zu] = 0x%016llx\n",
-                   x, y,
-                   (unsigned long long)cubes[index]);
-            }
-        }
-    }
-}
-
-
-void perform_calculation(uint64_t cube, int rank, int size)
-{
-    int base = num_mirrors / size;
-    int rem  = num_mirrors % size;
-
-    int start = rank * base + (rank < rem ? rank : rem);
-    int count = base + (rank < rem ? 1 : 0);
-    int end   = start + count;
-
-    uint64_t local_results[num_mirrors];
-    for (int i = 0; i < num_mirrors; i++)
-        local_results[i] = 0;
-
-    for (int i = start; i < end; i++) {
-        local_results[i] = mirror_funcs[i](cube);
-    }
-
-    uint64_t all_results[num_mirrors];
-    MPI_Reduce(local_results, all_results, num_mirrors,
-               MPI_UNSIGNED_LONG_LONG, MPI_BOR, 0, MPI_COMM_WORLD);
-
-    if (rank == 0) {
-
-        bool found_copy = false;
-
-        for (int i = 0; i < num_mirrors; i++) {
-            if (all_results[i] > 0)
-                found_copy = found_copy || search_tree_with_mirror(all_results[i]);
-        }
-
-        if (found_copy)
-            search_tree_with_mirror(cube);
-        else
-            search_tree(cube);
-    }
-}
-
-int main(int argc, char *argv[]) {
+int main(int argc, char **argv) {
     MPI_Init(&argc, &argv);
 
     int rank, size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &size);
 
-    uint8_t *data = NULL;
     uint64_t *cubes = NULL;
+    uint64_t *occurrence_counter = NULL;
+
+    size_t total_count = W / BW * H / BH * D / BD;
     size_t cube_count = 0;
 
+    if (rank == 0) {
+        cubes = (uint64_t *)malloc(total_count * sizeof(uint64_t));
+        occurrence_counter = calloc(total_count, sizeof(uint64_t));
+        cube_count = prepare_data(cubes);
+    }
+
+    MPI_Bcast(&cube_count, 1, MPI_UNSIGNED_LONG, 0, MPI_COMM_WORLD);
+
+    size_t local_count = cube_count / size + (rank < cube_count % size ? 1 : 0);
+    uint64_t *local_cubes = malloc(local_count * sizeof(uint64_t));
+    int *sendcounts = malloc(size * sizeof(int));
+    int *displs = malloc(size * sizeof(int));
+
+    if (rank == 0) {
+        size_t offset = 0;
+        for (int i = 0; i < size; i++) {
+            sendcounts[i] = cube_count / size + (i < cube_count % size ? 1 : 0);
+            displs[i] = offset;
+            offset += sendcounts[i];
+        }
+    }
+
+    MPI_Scatterv(cubes, sendcounts, displs, MPI_UINT64_T,
+                 local_cubes, local_count, MPI_UINT64_T,
+                 0, MPI_COMM_WORLD);
+
     struct timespec t0, t1;
+    if (rank == 0) clock_gettime(CLOCK_MONOTONIC, &t0);
+
+    quicksort(local_cubes, 0, local_count - 1);
+
+    MPI_Gatherv(local_cubes, local_count, MPI_UINT64_T,
+                cubes, sendcounts, displs, MPI_UINT64_T,
+                0, MPI_COMM_WORLD);
 
     if (rank == 0) {
-        printf("MPI: reading c8.raw (1024x1024x64)\n");
-        data = read_data("c8.raw");
-
-        clock_gettime(CLOCK_MONOTONIC, &t0);
-
-        printf("MPI: thresholding (>%d)\n", THRESHOLD);
-
-        cube_count = W/BW * H/BH * D/BD;
-        cubes = malloc(cube_count * sizeof(uint64_t));
-
-        if (!cubes) {
-            free(data);
-            exit_with_error("Error allocating cubes");
-        }
-
-        pack_threshold_msb_cubes(data, cubes);
-        free(data);
-    }
-
-    MPI_Bcast(&cube_count, 1, MPI_UNSIGNED_LONG_LONG, 0, MPI_COMM_WORLD);
-
-    if (rank != 0) {
-        cubes = malloc(cube_count * sizeof(uint64_t));
-    }
-
-    MPI_Bcast(cubes, cube_count, MPI_UNSIGNED_LONG_LONG, 0, MPI_COMM_WORLD);
-
-
-    for (size_t cube_idx = 0; cube_idx < cube_count; cube_idx++) {
-
-        uint64_t cube = cubes[cube_idx];
-
-        if (rank == 0 && cube_idx == 0) {
-            search_tree(cube);
-            continue;
-        }
-
-        if (cube > 0) {
-            perform_calculation(cube, rank, size);
-        }
-    }
-
-    if (rank == 0) {
-        printf("PAIRS FOUND: %zu\n", get_duplicate_pairs(root));
+        quicksort(cubes, 0, cube_count - 1);
+        uint64_t new_count = count_unique(cubes, cube_count, occurrence_counter);
+        add_dupes(cubes, occurrence_counter, new_count);
 
         clock_gettime(CLOCK_MONOTONIC, &t1);
         double elapsed = timespec_to_sec(&t1) - timespec_to_sec(&t0);
+        size_t zero_cubes = total_count - cube_count;
 
+        printf("PAIRS FOUND: %zu\n", get_pair_count(occurrence_counter, new_count) + (zero_cubes * (zero_cubes - 1)));
         printf("MPI: compute time = %.6f s\n", elapsed);
 
-        printf("FREED NODES: %zu\n", free_tree(root));
+        free(cubes);
+        free(occurrence_counter);
+        free(sendcounts);
+        free(displs);
     }
 
-    free(cubes);
+    free(local_cubes);
     MPI_Finalize();
     return 0;
 }
